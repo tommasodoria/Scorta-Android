@@ -52,7 +52,8 @@
     @media(max-width:760px){.sales-stats{gap:9px}.sale-stat{padding:13px 11px}.sale-stat strong{font-size:clamp(18px,5vw,26px)}.sale-stat-name{font-size:10px}.sale-stat span{font-size:10px}.sales-toolbar .form-field{flex:1;min-width:170px}.sales-toolbar-actions{width:100%}.sales-toolbar-actions .btn{flex:1}.today-sale-panel{padding:18px;gap:16px}.today-sale-breakdown{flex:1 1 100%}.today-sale-panel .btn{flex:1}.sale-line{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 39px;gap:8px;padding:11px}.sale-line .sale-line-product{grid-column:1/-1}.sale-line .sale-line-qty{grid-column:1}.sale-line .sale-line-price{grid-column:2}.sale-line .sale-line-total{grid-column:1/3;grid-row:auto;min-height:28px;justify-content:flex-start}.sale-line .sale-line-remove{grid-column:3;grid-row:2;align-self:end}.sale-dialog .dialog-footer{flex-wrap:wrap}.sale-dialog .dialog-footer .btn{flex:1}.sale-dialog .dialog-footer #sale-delete:not(.hidden){flex:1 1 100%}#section-sales .data-table{min-width:560px}.mobile-nav{grid-template-columns:repeat(5,minmax(0,1fr))}}
     @media print{body.print-ready .print-sales-detail{font-size:9pt}body.print-ready .print-sales-detail th{padding:8px 6px;font-size:8pt}body.print-ready .print-sales-detail td{padding:8px 6px;font-size:9pt}body.print-ready .print-sales-detail .print-sale-meta{vertical-align:top;border-left:1px solid #e2e8f0}body.print-ready .print-sales-detail .print-product-secondary{line-height:1.45}body.print-ready .print-sales-detail th:nth-child(4),body.print-ready .print-sales-detail td:nth-child(4){white-space:nowrap}}
     @media print{body.print-ready .print-payment-summary{margin-top:23px;display:flex;gap:12px;justify-content:space-between;break-inside:avoid}body.print-ready .print-payment-item{flex:1;padding:13px 12px;border:1px solid #cbd5e1;border-radius:6px}body.print-ready .print-payment-label{display:block;font-size:9pt;color:#64748b;margin-bottom:6px}body.print-ready .print-payment-amount{display:block;font-size:16pt;font-weight:800;color:#20365e}body.print-ready .print-section-title{font-size:14pt;margin:26px 0 10px}body.print-ready .print-total-row{background:#eef3fc;font-weight:800}}
-  </style>
+  .sale-picker-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}.sale-picker-grid button{min-height:78px;white-space:normal;word-break:break-word;text-align:left;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:7px}.sale-picker-grid small{font-weight:400}.sale-picker-heading{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.sale-product-name{font-weight:750;overflow-wrap:anywhere}
+</style>
 </head>
 <body>
   <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg">
@@ -161,8 +162,8 @@
     <div class="dialog-head"><div><div class="dialog-title" id="sale-dialog-title">Registra vendita</div><div class="dialog-subtitle">Aggiungi prodotti, quantità e metodo di pagamento.</div></div><button type="button" class="btn btn-ghost btn-icon" data-close aria-label="Chiudi"><svg><use href="#i-x"/></svg></button></div>
     <form id="sale-form" autocomplete="off" style="display:flex;flex-direction:column;overflow:hidden">
       <div class="dialog-body sale-dialog-body">
-        <div class="form-grid" style="margin-bottom:18px"><div class="form-field"><label for="sale-date">Data e ora <span class="required">*</span></label><input id="sale-date" type="datetime-local" required></div><div class="form-field"><label for="sale-payment">Metodo di pagamento <span class="required">*</span></label><select id="sale-payment"><option value="cash">Contanti</option><option value="pos">POS</option><option value="mixed">Misto (contanti + POS)</option></select></div></div>
-        <div class="sale-items-title"><h3>Prodotti venduti</h3><button type="button" id="sale-add-line" class="btn btn-white btn-sm"><svg><use href="#i-plus"/></svg> Aggiungi prodotto</button></div>
+        <div class="form-grid" style="margin-bottom:18px"><div class="form-field"><label for="sale-date">Data e ora <span class="required">*</span></label><input id="sale-date" type="datetime-local" required></div><div class="form-field"><label for="sale-payment">Metodo di pagamento <span class="required">*</span></label><select id="sale-payment"><option value="pos" selected>POS</option><option value="cash">Contanti</option><option value="mixed">Misto (contanti + POS)</option></select></div></div>
+        <section aria-label="Selezione prodotti"><div class="sale-picker-heading"><button type="button" id="sale-categories-back" class="btn btn-white btn-sm" hidden>← Categorie</button><h3 id="sale-picker-title">Scegli una categoria</h3></div><div id="sale-picker" class="sale-picker-grid"></div><p id="sale-picker-feedback" role="status" aria-live="polite"></p></section><div class="sale-items-title"><h3>Prodotti venduti</h3><button type="button" id="sale-add-line" class="btn btn-white btn-sm"><svg><use href="#i-plus"/></svg> Aggiungi prodotto</button></div>
         <div id="sale-lines" class="sale-lines"></div>
         <div class="sale-payment-box">
           <div class="sale-subtotal"><span>Totale vendita</span><strong id="sale-calculated-total">0,00 €</strong></div>
@@ -196,6 +197,7 @@
     const num=new Intl.NumberFormat('it-IT',{maximumFractionDigits:3});
     const dateFmt=new Intl.DateTimeFormat('it-IT',{dateStyle:'short',timeStyle:'short'});
     const titles={sales:['Vendite','Cassa giornaliera','Registra le vendite, controlla contanti e POS e stampa il resoconto del giorno.'],dashboard:['Panoramica','Il tuo magazzino','Tieni sotto controllo prodotti, scorte e movimentazioni.'],products:['Prodotti','Catalogo prodotti','Cerca, modifica e gestisci tutte le referenze.'],movements:['Movimenti','Registro di magazzino','Controlla e correggi carichi, scarichi, rettifiche e relative date.'],data:['Dati e backup','Gestione dati','Esporta, importa e metti al sicuro il tuo inventario.']};
+    let saleCategory=null;
     let state={products:[],movements:[],sales:[]},editId=null,editMovementId=null,editSaleId=null,saleDraft=[],saleOpenedAt=null,currentPage='dashboard',toastTimeout,printSelected=new Set();
     const el=id=>document.getElementById(id);
     const icon=id=>`<svg aria-hidden="true"><use href="#${id}"></use></svg>`;
@@ -367,12 +369,26 @@
       saleDraft.push({id:existing?.id||uid(),productId:p.id,quantity:existing?.quantity??1,unitCents:existing?.unitCents??Math.round(p.price*100)});
       renderSaleLines();
     }
-    function saleLineOptions(selected){return [...state.products].sort((a,b)=>a.name.localeCompare(b.name,'it')).map(p=>`<option value="${escapeHTML(p.id)}" ${p.id===selected?'selected':''}>${escapeHTML(p.name)} (${num.format(p.quantity)} ${escapeHTML(p.unit)})</option>`).join('')}
+    function renderSalePicker(){
+      const categories=[...new Set(state.products.map(p=>p.category))].sort((a,b)=>a.localeCompare(b,'it'));
+      el('sale-categories-back').hidden=saleCategory===null;
+      el('sale-picker-title').textContent=saleCategory===null?'Scegli una categoria':saleCategory;
+      el('sale-picker').innerHTML=saleCategory===null?categories.map(c=>`<button type="button" class="btn btn-white" data-sale-category="${escapeHTML(c)}">${escapeHTML(c)}</button>`).join(''):
+        state.products.filter(p=>p.category===saleCategory).sort((a,b)=>a.name.localeCompare(b.name,'it')).map(p=>`<button type="button" class="btn btn-white" data-sale-product="${escapeHTML(p.id)}"><strong>${escapeHTML(p.name)}</strong><small>${money.format(p.price)} · ${num.format(p.quantity)} ${escapeHTML(p.unit)} disponibili</small></button>`).join('');
+    }
+    function addSaleProduct(id){
+      const p=state.products.find(p=>p.id===id);if(!p)return;
+      const line=saleDraft.find(l=>l.productId===id);
+      if(line){line.quantity=round((Number.isFinite(line.quantity)&&line.quantity>0?line.quantity:0)+1)}
+      else saleDraft.push({id:uid(),productId:id,quantity:1,unitCents:Math.round(p.price*100)});
+      renderSaleLines();
+      el('sale-picker-feedback').textContent=`${p.name}: ${num.format(saleDraft.filter(l=>l.productId===id).reduce((n,l)=>n+l.quantity,0))} ${p.unit} nella vendita`;
+    }
     function renderSaleLines(){
       el('sale-lines').innerHTML=saleDraft.map((line,idx)=>{
         const p=state.products.find(p=>p.id===line.productId);const totalCents=Math.round(line.unitCents*line.quantity);
         return `<div class="sale-line" data-line-id="${escapeHTML(line.id)}">
-          <div class="form-field sale-line-product"><label>Prodotto</label><select data-sale-field="product">${saleLineOptions(line.productId)}</select><div class="sale-line-stock">${p?'Giacenza attuale: '+num.format(p.quantity)+' '+escapeHTML(p.unit):'Prodotto non disponibile'}</div></div>
+          <div class="form-field sale-line-product"><label>Prodotto</label><div class="sale-product-name">${escapeHTML(p?.name||'Prodotto non disponibile')}</div><div class="sale-line-stock">${p?'Giacenza attuale: '+num.format(p.quantity)+' '+escapeHTML(p.unit):'Prodotto non disponibile'}</div></div>
           <div class="form-field sale-line-qty"><label>Quantità</label><input type="number" min="0.001" max="1000000000" step="0.001" data-sale-field="quantity" value="${line.quantity}" required></div>
           <div class="form-field sale-line-price"><label>Prezzo (€)</label><input type="number" min="0" max="1000000000" step="0.01" data-sale-field="price" value="${(line.unitCents/100).toFixed(2)}" required></div>
           <div class="sale-line-total" data-sale-line-total="${escapeHTML(line.id)}">${euros(totalCents)}</div>
@@ -399,9 +415,10 @@
       el('sale-save').textContent=existing?'Salva modifiche':'Salva vendita';el('sale-delete').classList.toggle('hidden',!existing);
       el('sale-date').value=localDateTime(saleOpenedAt);
       const type=existing?.cashCents&&existing?.posCents?'mixed':existing?.cashCents?'cash':'pos';
-      el('sale-payment').value=existing?type:'cash';el('sale-cash-amount').value=existing?(existing.cashCents/100).toFixed(2):'0';
+      el('sale-payment').value=existing?type:'pos';el('sale-cash-amount').value=existing?(existing.cashCents/100).toFixed(2):'0';
       el('sale-note').value=existing?.note||'';
-      if(existing)for(const item of existing.items)newSaleLine(item);else newSaleLine();
+      if(existing)for(const item of existing.items)newSaleLine(item);
+      saleCategory=null;el('sale-picker-feedback').textContent='Ogni tocco su un prodotto aggiunge una unità.';renderSalePicker();renderSaleLines();
       updateSaleTotal();modalOpen('sale-dialog');
     }
     function saleDraftInput(event){
@@ -553,7 +570,9 @@
     el('sales-rows').addEventListener('click',e=>{const b=e.target.closest('[data-sale-edit]');if(b)openSale(b.dataset.saleEdit)});
     el('sales-print').addEventListener('click',printDaySales);
     el('sales-export').addEventListener('click',exportSalesCSV);
-    el('sale-add-line').addEventListener('click',()=>newSaleLine());
+    el('sale-add-line').addEventListener('click',()=>{saleCategory=null;renderSalePicker();el('sale-picker-title').scrollIntoView({block:'nearest'});});
+    el('sale-categories-back').addEventListener('click',()=>{saleCategory=null;renderSalePicker()});
+    el('sale-picker').addEventListener('click',e=>{const category=e.target.closest('[data-sale-category]');if(category){saleCategory=category.dataset.saleCategory;renderSalePicker();return}const product=e.target.closest('[data-sale-product]');if(product)addSaleProduct(product.dataset.saleProduct)});
     el('sale-form').addEventListener('submit',saveSale);
     el('sale-delete').addEventListener('click',deleteSale);
     el('sale-payment').addEventListener('change',updateSaleTotal);
@@ -568,3 +587,4 @@
   </script>
 </body>
 </html>
+
